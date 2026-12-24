@@ -1,4 +1,4 @@
-# How to Answer "How Do You Evaluate Your RAG App?" in GenAI Interviews | CampusX
+# How to Answer "How Do You Evaluate Your RAG App?" in Interviews
 
 ## Overview
 This document provides comprehensive, production-grade notes on evaluating Retrieval-Augmented Generation (RAG) applications based on the lecture by Nitish (CampusX). It outlines a structured 3-level evaluation framework, regression testing with LLMOps tools, online evaluation post-deployment, and strategies for answering RAG evaluation questions in technical GenAI interviews.
@@ -6,13 +6,12 @@ This document provides comprehensive, production-grade notes on evaluating Retri
 ---
 
 ## Topics Covered
-- **Motivation & Context**: Why evaluation frameworks matter in GenAI interviews and production systems.
+- **Motivation & Context**: Why evaluation frameworks matter in interviews and production systems.
 - **Problem Statement**: Overview of the CampusX Doubt Solver application.
 - **The 3-Level Evaluation Framework**:
   - Level 1: Component-Level Evaluation (Retriever and Generator in isolation).
   - Level 2: Pipeline-Level Evaluation (The RAG Triad).
   - Level 3: Application & Operational Evaluation (Quality, Safety, and Ops metrics).
-- **Evaluation Tooling**: Selection criteria comparing `DeepEval` vs. `RAGAS`.
 - **Regression Testing & LLMOps**: Directory structure, baseline tracking with MLflow, and automated CI/CD build gating.
 - **Online Evaluation & Production Observability**: Telemetry (LangFuse), drift detection, and self-improving feedback loops.
 - **Structuring the Interview Response**: Step-by-step method to articulate RAG evaluation effectively.
@@ -20,12 +19,6 @@ This document provides comprehensive, production-grade notes on evaluating Retri
 ---
 
 ## Detailed Notes
-
-### 1. Introduction and Context
-- In production, RAG and AI Agent patterns account for the majority of real-world GenAI deployments compared to pure multimodal applications.
-- The interview question *"How do you evaluate your RAG chatbot?"* appears in roughly 8 out of 10 Generative AI technical interviews.
-- Most candidates perform poorly because they either lack structured knowledge or list 3–4 isolated metrics (e.g., recall, precision, faithfulness) without presenting an integrated framework.
-- Production evaluation must occur continuously alongside software development rather than as an isolated post-development step.
 
 ### 2. Hands-On Project: CampusX Doubt Solver
 - **Goal**: Build and evaluate a specialized RAG chatbot designed to answer student queries regarding an LLM Evaluation course using lecture transcripts as the knowledge base.
