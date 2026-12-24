@@ -67,7 +67,7 @@ Evaluates the connected retriever and generator workflow across pairwise relatio
 
 1. **Context Relevance ($Q \leftrightarrow C$)**: Assesses whether retrieved contexts are relevant to the user's question.
 2. **Faithfulness ($C \leftrightarrow A$)**: Assesses whether the answer is strictly grounded in the retrieved context.
-3. **Answer Relevance ($Q \leftrightarrow A$)**: Assesses whether the generated answer directly satisfies the user's question.
+3. **Answer Relevance ($Q \leftrightarrow A$)**: Assesses whether the generated answer is relevant to the user's question.
 
 #### Level 3: Application & System-Level Evaluation
 Evaluates the complete end-to-end application across user experience, safety, and operational performance.
