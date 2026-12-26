@@ -43,7 +43,7 @@ Instead of a high-level prompt, G-Eval uses **Chain-of-Thought (CoT) prompting**
   * **0–4**: Response contains clear factual errors or direct contradictions.
 
 #### **Why This Works**
-By replacing open-ended instructions with a strict rulebook and explicit score ranges, the evaluator LLM has minimal freedom to apply arbitrary criteria, ensuring consistent evaluation logic across every run.
+By replacing open-ended instructions with a strict rulebook and explicit score ranges, the evaluator LLM has minimal freedom to apply arbitrary (self-willed) criteria, ensuring consistent evaluation logic across every run.
 
 ---
 
