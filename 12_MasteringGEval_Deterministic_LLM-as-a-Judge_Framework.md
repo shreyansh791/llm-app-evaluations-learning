@@ -9,11 +9,80 @@ Standard or naïve LLM-as-a-Judge setups rely on prompting an LLM (such as GPT-4
 **G-Eval** is a deterministic evaluation framework introduced in a 2023 research paper designed to overcome the limitations of standard LLM-as-a-Judge setups. It stabilizes evaluations through two key innovations:
 1. **Chain-of-Thought (CoT) Evaluation Steps & Scoring Rubrics**: Translating high-level evaluation criteria into explicit, multi-step evaluation rulebooks.
 2. **Probability-Weighted Scoring (Log Probabilities)**: Calculating a continuous expected score using token log probabilities rather than relying on raw auto-regressive integer token outputs.
+Here is a detailed explanation of the two core innovations of **G-Eval**, illustrated with concrete examples directly from the source material.
 
-1. Chain-of-Thought (CoT) Evaluation Steps & Scoring RubricsThe ProblemNaïve prompting gives the LLM evaluator a high-level, one-line instruction (e.g., "Compare the actual answer against the expected answer and rate its correctness")38. Because the definition of "correctness" is left ambiguous, the LLM re-interprets the evaluation criteria differently on each API call (e.g., focusing on sentence style in one run, but strict brevity in the next)39.The G-Eval Solution & ExampleInstead of a high-level prompt, G-Eval uses Chain-of-Thought (CoT) prompting to decompose the high-level criteria into explicit, step-by-step evaluation rules (a "constitution" or rulebook)9more_horiz. It also defines explicit scoring rubrics to map performance levels to specific score ranges1213.High-Level Criteria (Naïve approach):
-"Compare the actual answer against the expected answer and decide how factually correct it is."8G-Eval CoT Evaluation Steps (Rulebook)9more_horiz:Compare only factual claims made in the actual output against the expected output1114.Mark a claim incorrect only if it directly contradicts the expected output or is factually false1114.A factually accurate answer must score high even if it is shorter, less detailed, or covers fewer points than the expected output; do not deduct points for brevity or omitted points9more_horiz.Additional correct information must never lower the score911.G-Eval Explicit Scoring Rubric13:9–10: All factual claims are accurate and match the expected output13.5–8: Response is mostly correct, but contains minor non-critical inaccuracies13.0–4: Response contains clear factual errors or direct contradictions13.Why This WorksBy replacing open-ended instructions with a strict rulebook and explicit score ranges, the evaluator LLM has minimal freedom to apply arbitrary criteria, ensuring consistent evaluation logic across every run5more_horiz.2. Probability-Weighted Scoring (Log Probabilities)The ProblemLLMs generate text auto-regressively by calculating token probabilities at their final output layer and selecting the single candidate token with the highest probability (argmax/softmax selection)3more_horiz. When asked to output an integer score (e.g., 0 to 10), minor shifts in internal token probabilities can cause the top token to flip from 8 to 6, resulting in large, erratic score jumps between evaluation runs2more_horiz.The G-Eval Solution & ExampleInstead of taking the single auto-regressive integer token output, G-Eval inspects the token log probabilities of the candidate score tokens (tokens 0 through 10) from the model's output layer12more_horiz. It normalizes these candidate probabilities so they sum to 1.0 and calculates a continuous probability-weighted average score5more_horiz.Step-by-Step Worked ExampleImagine an LLM judge evaluates an output and assigns the following internal probabilities to the candidate numerical score tokens319:Token "8" $\rightarrow$ Probability = 0.70 (70%)19Token "7" $\rightarrow$ Probability = 0.20 (20%)19Token "9" $\rightarrow$ Probability = 0.05 (5%)19Naïve LLM Judge Result:
-Picks the highest probability token (argmax) $\rightarrow$ Output Score = 8419.G-Eval Continuous Score Calculation:Step A: Normalize candidate probabilities (divide each by candidate sum $0.70 + 0.20 + 0.05 = 0.95$)19:$P(\text{"8"}) = \frac{0.70}{0.95} \approx \mathbf{0.737}$19$P(\text{"7"}) = \frac{0.20}{0.95} \approx \mathbf{0.210}$19$P(\text{"9"}) = \frac{0.05}{0.95} \approx \mathbf{0.053}$19Step B: Calculate Weighted Sum19: $$\text{Weighted Score} = (8 \times 0.737) + (7 \times 0.210) + (9 \times 0.053)$$ $$\text{Weighted Score} = 5.896 + 1.470 + 0.477 = \mathbf{7.84}$$19Step C: Scale to 0–1 Range5: $$\text{Normalized Score} = \frac{7.84}{10} = \mathbf{0.784}$$5Evaluation Threshold Check:
-If your pass threshold is set to 0.70, then $0.784 \ge 0.70 \rightarrow \mathbf{PASS}$5more_horiz.Why This WorksIf internal token probabilities shift slightly in the next run (e.g., token "8" drops slightly while token "7" increases), a naïve judge would jump discretely from 8 down to 724. In contrast, G-Eval's probability-weighted continuous score only shifts minutely (e.g., from 7.84 to 7.78), keeping evaluation results smooth, stable, and deterministic across runs4more_horiz
+---
+
+### Why Standard LLM-as-a-Judge Fails
+In a standard LLM-as-a-Judge setup, an evaluator LLM (like GPT-4) is given an input query, an actual output, and an expected output, and is asked to return a score from 0 to 10. However, this naïve method suffers from high variance—running the exact same evaluation multiple times might yield a score of 8 in one run, 6 in the next, and 7 in another. 
+
+G-Eval solves this using two innovations:
+
+---
+
+### 1. Chain-of-Thought (CoT) Evaluation Steps & Scoring Rubrics
+
+#### **The Problem**
+Naïve prompting gives the LLM evaluator a high-level, one-line instruction (e.g., *"Compare the actual answer against the expected answer and rate its correctness"*). Because the definition of "correctness" is left ambiguous, the LLM re-interprets the evaluation criteria differently on each API call (e.g., focusing on sentence style in one run, but strict brevity in the next).
+
+#### **The G-Eval Solution & Example**
+Instead of a high-level prompt, G-Eval uses **Chain-of-Thought (CoT) prompting** to decompose the high-level criteria into explicit, step-by-step evaluation rules (a "constitution" or rulebook). It also defines explicit **scoring rubrics** to map performance levels to specific score ranges.
+
+* **High-Level Criteria (Naïve approach)**:  
+  *"Compare the actual answer against the expected answer and decide how factually correct it is."*
+
+* **G-Eval CoT Evaluation Steps (Rulebook)**:
+  1. Compare only factual claims made in the actual output against the expected output.
+  2. Mark a claim incorrect **only** if it directly contradicts the expected output or is factually false.
+  3. A factually accurate answer must score high even if it is shorter, less detailed, or covers fewer points than the expected output; **do not deduct points for brevity or omitted points**.
+  4. Additional correct information must never lower the score.
+
+* **G-Eval Explicit Scoring Rubric**:
+  * **9–10**: All factual claims are accurate and match the expected output.
+  * **5–8**: Response is mostly correct, but contains minor non-critical inaccuracies.
+  * **0–4**: Response contains clear factual errors or direct contradictions.
+
+#### **Why This Works**
+By replacing open-ended instructions with a strict rulebook and explicit score ranges, the evaluator LLM has minimal freedom to apply arbitrary criteria, ensuring consistent evaluation logic across every run.
+
+---
+
+### 2. Probability-Weighted Scoring (Log Probabilities)
+
+#### **The Problem**
+LLMs generate text auto-regressively by calculating token probabilities at their final output layer and selecting the single candidate token with the highest probability (argmax/softmax selection). When asked to output an integer score (e.g., `0` to `10`), minor shifts in internal token probabilities can cause the top token to flip from `8` to `6`, resulting in large, erratic score jumps between evaluation runs.
+
+#### **The G-Eval Solution & Example**
+Instead of taking the single auto-regressive integer token output, G-Eval inspects the **token log probabilities** of the candidate score tokens (tokens `0` through `10`) from the model's output layer. It normalizes these candidate probabilities so they sum to 1.0 and calculates a **continuous probability-weighted average score**.
+
+#### **Step-by-Step Worked Example**
+
+Imagine an LLM judge evaluates an output and assigns the following internal probabilities to the candidate numerical score tokens:
+* Token `"8"` \\(\rightarrow\\) Probability = **0.70** (70%)
+* Token `"7"` \\(\rightarrow\\) Probability = **0.20** (20%)
+* Token `"9"` \\(\rightarrow\\) Probability = **0.05** (5%)
+
+1. **Naïve LLM Judge Result**:  
+   Picks the highest probability token (argmax) \\(\rightarrow\\) **Output Score = 8**.
+
+2. **G-Eval Continuous Score Calculation**:
+   * **Step A: Normalize candidate probabilities** (divide each by candidate sum \\(0.70 + 0.20 + 0.05 = 0.95\\)):
+     * \\(P(\text{"8"}) = \frac{0.70}{0.95} \approx \mathbf{0.737}\\)
+     * \\(P(\text{"7"}) = \frac{0.20}{0.95} \approx \mathbf{0.210}\\)
+     * \\(P(\text{"9"}) = \frac{0.05}{0.95} \approx \mathbf{0.053}\\)
+
+   * **Step B: Calculate Weighted Sum**:
+     \\[\text{Weighted Score} = (8 \times 0.737) + (7 \times 0.210) + (9 \times 0.053)\\]
+     \\[\text{Weighted Score} = 5.896 + 1.470 + 0.477 = \mathbf{7.84}\\]
+
+   * **Step C: Scale to 0–1 Range**:
+     \\[\text{Normalized Score} = \frac{7.84}{10} = \mathbf{0.784}\\]
+
+3. **Evaluation Threshold Check**:  
+   If your pass threshold is set to `0.70`, then \\(0.784 \ge 0.70 \rightarrow \mathbf{PASS}\\).
+
+#### **Why This Works**
+If internal token probabilities shift slightly in the next run (e.g., token `"8"` drops slightly while token `"7"` increases), a naïve judge would jump discretely from `8` down to `7`. In contrast, G-Eval's probability-weighted continuous score only shifts minutely (e.g., from `7.84` to `7.78`), keeping evaluation results smooth, stable, and deterministic across runs.
 
 ---
 
