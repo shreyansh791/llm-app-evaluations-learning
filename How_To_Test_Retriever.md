@@ -4,20 +4,6 @@ A comprehensive repository for building, testing, evaluating, and systematically
 
 ---
 
-## 📌 Table of Contents
-- [Overview](#overview)
-- [System Architecture](#system-architecture)
-- [Evaluation Methodology & Metrics](#evaluation-methodology--metrics)
-  - [Contextual Recall](#contextual-recall)
-  - [Contextual Precision](#contextual-precision)
-  - [The Precision-Recall Trade-off and K](#the-precision-recall-trade-off-and-k)
-- [Golden Dataset & LLM-as-a-Judge](#golden-dataset--llm-as-a-judge)
-- [Project Directory Structure](#project-directory-structure)
-- [Code Implementation](#code-implementation)
-- [Experimental Results & Optimization Progression](#experimental-results--optimization-progression)
-- [Troubleshooting & Best Practices](#troubleshooting--best-practices)
-
----
 
 ## 🔍 Overview
 
